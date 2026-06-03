@@ -1,0 +1,534 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Kampaoh – Encuesta de Satisfacción</title>
+<style>
+  :root {
+    --green: #2d6a4f;
+    --green-light: #40916c;
+    --green-pale: #d8f3dc;
+    --sand: #f8f4ee;
+    --star-on: #f4a61d;
+    --star-off: #ddd;
+    --radius: 16px;
+    --shadow: 0 4px 24px rgba(0,0,0,0.08);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    background: var(--sand);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 32px 16px 64px;
+  }
+
+  /* Header */
+  .header { text-align: center; margin-bottom: 32px; }
+  .header h1 { font-size: 1.6rem; color: var(--green); font-weight: 700; line-height: 1.3; }
+  .header p { color: #666; margin-top: 8px; font-size: 0.95rem; }
+  .badge-anon {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: var(--green-pale); color: var(--green);
+    font-size: 0.78rem; font-weight: 600;
+    padding: 4px 12px; border-radius: 999px; margin-top: 12px;
+  }
+
+  /* Lang */
+  .lang-bar { display: flex; gap: 8px; margin-bottom: 24px; flex-wrap: wrap; justify-content: center; }
+  .lang-btn {
+    border: 1.5px solid #ddd; background: #fff; padding: 5px 14px;
+    border-radius: 999px; font-size: 0.82rem; cursor: pointer; transition: all 0.15s; color: #555;
+  }
+  .lang-btn.active { background: var(--green); border-color: var(--green); color: #fff; font-weight: 600; }
+
+  /* Progress */
+  .progress-wrap { width: 100%; max-width: 580px; margin-bottom: 20px; }
+  .progress-label { display: flex; justify-content: space-between; font-size: 0.78rem; color: #999; margin-bottom: 6px; }
+  .progress-bar { height: 6px; background: #eee; border-radius: 999px; overflow: hidden; }
+  .progress-fill { height: 100%; background: var(--green-light); border-radius: 999px; transition: width 0.4s ease; width: 0%; }
+
+  /* Card */
+  .card {
+    background: #fff; border-radius: var(--radius); box-shadow: var(--shadow);
+    padding: 28px; width: 100%; max-width: 580px; margin-bottom: 16px;
+  }
+
+  /* Question label */
+  .q-label {
+    display: block; font-size: 0.97rem; font-weight: 600; color: #1a1a1a; margin-bottom: 14px;
+  }
+  .req { color: #e63946; margin-left: 2px; }
+
+  /* Stars (single row) */
+  .stars-wrap { display: flex; flex-direction: row-reverse; gap: 6px; width: fit-content; }
+  .stars-wrap label {
+    font-size: 2.1rem; cursor: pointer; color: var(--star-off);
+    transition: color 0.15s, transform 0.15s; line-height: 1; user-select: none;
+  }
+  .stars-wrap label:hover,
+  .stars-wrap label:hover ~ label,
+  .stars-wrap input[type="radio"]:checked ~ label,
+  .stars-wrap input[type="radio"]:checked + label { color: var(--star-on); }
+  .stars-wrap label:hover { transform: scale(1.15); }
+  .stars-wrap input[type="radio"] { display: none; }
+  .star-hint { font-size: 0.78rem; color: #999; margin-top: 6px; min-height: 18px; }
+
+  /* Matrix table */
+  .matrix { width: 100%; border-collapse: collapse; margin-top: 4px; }
+  .matrix thead th {
+    font-size: 0.78rem; font-weight: 700; color: #888;
+    padding: 8px 4px; text-align: center; width: 44px;
+  }
+  .matrix thead th:first-child { text-align: left; width: auto; }
+  .matrix tbody tr { border-top: 1px solid #f0f0f0; }
+  .matrix tbody tr:hover { background: #fafafa; }
+  .matrix tbody td {
+    padding: 10px 4px; text-align: center; font-size: 0.88rem; color: #333;
+  }
+  .matrix tbody td:first-child { text-align: left; padding-left: 0; font-weight: 500; }
+  /* Custom radio for matrix */
+  .matrix input[type="radio"] { display: none; }
+  .matrix label.radio-dot {
+    display: inline-block; width: 22px; height: 22px; border-radius: 50%;
+    border: 2px solid #ccc; cursor: pointer;
+    transition: border-color 0.15s, background 0.15s;
+    vertical-align: middle;
+  }
+  .matrix input[type="radio"]:checked + label.radio-dot {
+    background: var(--green-light); border-color: var(--green-light);
+  }
+  .matrix label.radio-dot:hover { border-color: var(--green-light); }
+
+  /* Textarea */
+  textarea {
+    width: 100%; border: 1.5px solid #e0e0e0; border-radius: 10px;
+    padding: 14px; font-size: 0.9rem; font-family: inherit;
+    resize: vertical; min-height: 100px; color: #333;
+    transition: border-color 0.2s; outline: none;
+  }
+  textarea:focus { border-color: var(--green-light); }
+  textarea::placeholder { color: #bbb; }
+
+  /* CTA Google */
+  .cta-card {
+    background: linear-gradient(135deg, var(--green) 0%, var(--green-light) 100%);
+    color: #fff; border-radius: var(--radius); box-shadow: var(--shadow);
+    padding: 32px 28px; width: 100%; max-width: 580px;
+    text-align: center; display: none; margin-bottom: 16px;
+    animation: fadeIn 0.4s ease;
+  }
+  .cta-card.visible { display: block; }
+  .cta-card .emoji { font-size: 2.5rem; margin-bottom: 12px; }
+  .cta-card h2 { font-size: 1.15rem; font-weight: 700; margin-bottom: 10px; }
+  .cta-card p { font-size: 0.9rem; opacity: 0.9; line-height: 1.6; }
+  .stars-preview { font-size: 2rem; margin: 14px 0 4px; letter-spacing: 4px; }
+
+  /* Submit */
+  .btn-submit {
+    width: 100%; max-width: 580px; padding: 16px;
+    background: var(--green); color: #fff; font-size: 1rem; font-weight: 700;
+    border: none; border-radius: var(--radius); cursor: pointer;
+    transition: background 0.2s, transform 0.1s; box-shadow: var(--shadow); margin-top: 4px;
+  }
+  .btn-submit:hover { background: var(--green-light); }
+  .btn-submit:active { transform: scale(0.98); }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(12px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+</style>
+</head>
+<body>
+
+<!-- Header -->
+<div class="header">
+  <div style="font-size:1.8rem;font-weight:900;color:var(--green);letter-spacing:-1px;margin-bottom:8px;">🏕 Kampaoh</div>
+  <h1 data-i18n="title"></h1>
+  <p data-i18n="subtitle"></p>
+  <div class="badge-anon">🔒 <span data-i18n="anon"></span></div>
+</div>
+
+<!-- Idiomas -->
+<div class="lang-bar">
+  <button class="lang-btn active" data-lang="es">🇪🇸 ES</button>
+  <button class="lang-btn" data-lang="fr">🇫🇷 FR</button>
+  <button class="lang-btn" data-lang="en">🇬🇧 EN</button>
+  <button class="lang-btn" data-lang="pt">🇵🇹 PT</button>
+  <button class="lang-btn" data-lang="it">🇮🇹 IT</button>
+</div>
+
+<!-- Progreso -->
+<div class="progress-wrap">
+  <div class="progress-label">
+    <span data-i18n="progress_label"></span>
+    <span id="progress-pct"></span>
+  </div>
+  <div class="progress-bar"><div class="progress-fill" id="progress-fill"></div></div>
+</div>
+
+<!-- 1. Satisfacción general -->
+<div class="card">
+  <span class="q-label"><span data-i18n="q_satisfaction"></span><span class="req"> *</span></span>
+  <div class="stars-wrap">
+    <input type="radio" name="general" id="g5" value="5"/><label for="g5">★</label>
+    <input type="radio" name="general" id="g4" value="4"/><label for="g4">★</label>
+    <input type="radio" name="general" id="g3" value="3"/><label for="g3">★</label>
+    <input type="radio" name="general" id="g2" value="2"/><label for="g2">★</label>
+    <input type="radio" name="general" id="g1" value="1"/><label for="g1">★</label>
+  </div>
+  <div class="star-hint" id="hint-general"></div>
+</div>
+
+<!-- 2. Tiendas Kampaoh (matriz) -->
+<div class="card">
+  <span class="q-label"><span data-i18n="q_tiendas"></span><span class="req"> *</span></span>
+  <table class="matrix">
+    <thead>
+      <tr>
+        <th></th>
+        <th>1</th><th>2</th><th>3</th><th>4</th><th>5</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td data-i18n="t_limpieza"></td>
+        <td><input type="radio" name="tienda-limpieza" id="tl1" value="1"/><label class="radio-dot" for="tl1"></label></td>
+        <td><input type="radio" name="tienda-limpieza" id="tl2" value="2"/><label class="radio-dot" for="tl2"></label></td>
+        <td><input type="radio" name="tienda-limpieza" id="tl3" value="3"/><label class="radio-dot" for="tl3"></label></td>
+        <td><input type="radio" name="tienda-limpieza" id="tl4" value="4"/><label class="radio-dot" for="tl4"></label></td>
+        <td><input type="radio" name="tienda-limpieza" id="tl5" value="5"/><label class="radio-dot" for="tl5"></label></td>
+      </tr>
+      <tr>
+        <td data-i18n="t_comodidad"></td>
+        <td><input type="radio" name="tienda-comodidad" id="tc1" value="1"/><label class="radio-dot" for="tc1"></label></td>
+        <td><input type="radio" name="tienda-comodidad" id="tc2" value="2"/><label class="radio-dot" for="tc2"></label></td>
+        <td><input type="radio" name="tienda-comodidad" id="tc3" value="3"/><label class="radio-dot" for="tc3"></label></td>
+        <td><input type="radio" name="tienda-comodidad" id="tc4" value="4"/><label class="radio-dot" for="tc4"></label></td>
+        <td><input type="radio" name="tienda-comodidad" id="tc5" value="5"/><label class="radio-dot" for="tc5"></label></td>
+      </tr>
+      <tr>
+        <td data-i18n="t_equipamiento"></td>
+        <td><input type="radio" name="tienda-equipamiento" id="te1" value="1"/><label class="radio-dot" for="te1"></label></td>
+        <td><input type="radio" name="tienda-equipamiento" id="te2" value="2"/><label class="radio-dot" for="te2"></label></td>
+        <td><input type="radio" name="tienda-equipamiento" id="te3" value="3"/><label class="radio-dot" for="te3"></label></td>
+        <td><input type="radio" name="tienda-equipamiento" id="te4" value="4"/><label class="radio-dot" for="te4"></label></td>
+        <td><input type="radio" name="tienda-equipamiento" id="te5" value="5"/><label class="radio-dot" for="te5"></label></td>
+      </tr>
+      <tr>
+        <td data-i18n="t_personal"></td>
+        <td><input type="radio" name="tienda-personal" id="tp1" value="1"/><label class="radio-dot" for="tp1"></label></td>
+        <td><input type="radio" name="tienda-personal" id="tp2" value="2"/><label class="radio-dot" for="tp2"></label></td>
+        <td><input type="radio" name="tienda-personal" id="tp3" value="3"/><label class="radio-dot" for="tp3"></label></td>
+        <td><input type="radio" name="tienda-personal" id="tp4" value="4"/><label class="radio-dot" for="tp4"></label></td>
+        <td><input type="radio" name="tienda-personal" id="tp5" value="5"/><label class="radio-dot" for="tp5"></label></td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+<!-- 3. Instalaciones del camping (matriz) -->
+<div class="card">
+  <span class="q-label"><span data-i18n="q_instalaciones"></span><span class="req"> *</span></span>
+  <table class="matrix">
+    <thead>
+      <tr>
+        <th></th>
+        <th>1</th><th>2</th><th>3</th><th>4</th><th>5</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td data-i18n="i_localizacion"></td>
+        <td><input type="radio" name="inst-localizacion" id="il1" value="1"/><label class="radio-dot" for="il1"></label></td>
+        <td><input type="radio" name="inst-localizacion" id="il2" value="2"/><label class="radio-dot" for="il2"></label></td>
+        <td><input type="radio" name="inst-localizacion" id="il3" value="3"/><label class="radio-dot" for="il3"></label></td>
+        <td><input type="radio" name="inst-localizacion" id="il4" value="4"/><label class="radio-dot" for="il4"></label></td>
+        <td><input type="radio" name="inst-localizacion" id="il5" value="5"/><label class="radio-dot" for="il5"></label></td>
+      </tr>
+      <tr>
+        <td data-i18n="i_limpieza"></td>
+        <td><input type="radio" name="inst-limpieza" id="ipl1" value="1"/><label class="radio-dot" for="ipl1"></label></td>
+        <td><input type="radio" name="inst-limpieza" id="ipl2" value="2"/><label class="radio-dot" for="ipl2"></label></td>
+        <td><input type="radio" name="inst-limpieza" id="ipl3" value="3"/><label class="radio-dot" for="ipl3"></label></td>
+        <td><input type="radio" name="inst-limpieza" id="ipl4" value="4"/><label class="radio-dot" for="ipl4"></label></td>
+        <td><input type="radio" name="inst-limpieza" id="ipl5" value="5"/><label class="radio-dot" for="ipl5"></label></td>
+      </tr>
+      <tr>
+        <td data-i18n="i_servicios"></td>
+        <td><input type="radio" name="inst-servicios" id="is1" value="1"/><label class="radio-dot" for="is1"></label></td>
+        <td><input type="radio" name="inst-servicios" id="is2" value="2"/><label class="radio-dot" for="is2"></label></td>
+        <td><input type="radio" name="inst-servicios" id="is3" value="3"/><label class="radio-dot" for="is3"></label></td>
+        <td><input type="radio" name="inst-servicios" id="is4" value="4"/><label class="radio-dot" for="is4"></label></td>
+        <td><input type="radio" name="inst-servicios" id="is5" value="5"/><label class="radio-dot" for="is5"></label></td>
+      </tr>
+      <tr>
+        <td data-i18n="i_personal"></td>
+        <td><input type="radio" name="inst-personal" id="ip1" value="1"/><label class="radio-dot" for="ip1"></label></td>
+        <td><input type="radio" name="inst-personal" id="ip2" value="2"/><label class="radio-dot" for="ip2"></label></td>
+        <td><input type="radio" name="inst-personal" id="ip3" value="3"/><label class="radio-dot" for="ip3"></label></td>
+        <td><input type="radio" name="inst-personal" id="ip4" value="4"/><label class="radio-dot" for="ip4"></label></td>
+        <td><input type="radio" name="inst-personal" id="ip5" value="5"/><label class="radio-dot" for="ip5"></label></td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+<!-- 4. Recomendarías -->
+<div class="card">
+  <span class="q-label"><span data-i18n="q_recommend"></span><span class="req"> *</span></span>
+  <div class="stars-wrap">
+    <input type="radio" name="recomienda" id="r5" value="5"/><label for="r5">★</label>
+    <input type="radio" name="recomienda" id="r4" value="4"/><label for="r4">★</label>
+    <input type="radio" name="recomienda" id="r3" value="3"/><label for="r3">★</label>
+    <input type="radio" name="recomienda" id="r2" value="2"/><label for="r2">★</label>
+    <input type="radio" name="recomienda" id="r1" value="1"/><label for="r1">★</label>
+  </div>
+  <div class="star-hint" id="hint-recomienda"></div>
+</div>
+
+<!-- 5. Comentarios -->
+<div class="card">
+  <span class="q-label" data-i18n="q_comments"></span>
+  <textarea id="comentarios" data-i18n-placeholder="placeholder_comments"></textarea>
+</div>
+
+<!-- CTA Google (condicional) -->
+<div class="cta-card" id="cta-google">
+  <div class="emoji">🎉</div>
+  <h2 data-i18n="cta_title"></h2>
+  <p data-i18n="cta_body"></p>
+  <div class="stars-preview">⭐⭐⭐⭐⭐</div>
+  <p><strong data-i18n="cta_call"></strong></p>
+</div>
+
+<button class="btn-submit" id="btn-submit" data-i18n="btn_send"></button>
+
+<script>
+const T = {
+  es: {
+    title: '¿Cómo fue tu estancia?',
+    subtitle: 'Solo te llevará 2 minutos. ¡Tu opinión nos ayuda a mejorar!',
+    anon: 'Respuestas anónimas',
+    progress_label: 'Progreso',
+    progress_of: 'de',
+    progress_q: 'preguntas',
+    q_satisfaction: 'Indica tu nivel de satisfacción con tu estancia en general.',
+    q_tiendas: 'Valora nuestras tiendas Kampaoh.',
+    q_instalaciones: 'Valora las instalaciones del camping.',
+    q_recommend: '¿Recomendarías Kampaoh a tus amigos?',
+    q_comments: '¿Algo que quieras compartir?',
+    t_limpieza: 'Limpieza', t_comodidad: 'Comodidad',
+    t_equipamiento: 'Equipamiento', t_personal: 'Personal',
+    i_localizacion: 'Localización', i_limpieza: 'Limpieza',
+    i_servicios: 'Servicios', i_personal: 'Personal',
+    placeholder_comments: 'Sin tus opiniones no podemos mejorar. ¡Toda ayuda es bienvenida!',
+    cta_title: '¡Nos alegra que hayas disfrutado la experiencia!',
+    cta_body: 'Al enviar la encuesta, te redirigiremos a Google para que puedas dejarnos una reseña.',
+    cta_call: '¡Tus 5 estrellas serían geniales! 🤗',
+    btn_send: 'Enviar encuesta →',
+    hints: ['','Mejorable 😕','Regular 😐','Bien 🙂','Muy bien 😊','Excelente 🤩'],
+    alert_required: 'Por favor, responde las preguntas obligatorias (satisfacción general y recomendación).',
+    alert_thanks: '¡Gracias por tu respuesta! 🙏',
+  },
+  fr: {
+    title: 'Comment s\'était votre séjour ?',
+    subtitle: 'Cela ne prendra que 2 minutes. Votre avis nous aide à nous améliorer !',
+    anon: 'Réponses anonymes',
+    progress_label: 'Progression',
+    progress_of: 'sur',
+    progress_q: 'questions',
+    q_satisfaction: 'Indiquez votre niveau de satisfaction général concernant votre séjour.',
+    q_tiendas: 'Évaluez nos tentes Kampaoh.',
+    q_instalaciones: 'Évaluez les installations du camping.',
+    q_recommend: 'Recommanderiez-vous Kampaoh à vos amis ?',
+    q_comments: 'Quelque chose à partager ?',
+    t_limpieza: 'Propreté', t_comodidad: 'Confort',
+    t_equipamiento: 'Équipement', t_personal: 'Personnel',
+    i_localizacion: 'Localisation', i_limpieza: 'Propreté',
+    i_servicios: 'Services', i_personal: 'Personnel',
+    placeholder_comments: 'Sans vos avis, nous ne pouvons pas nous améliorer. Toute aide est la bienvenue !',
+    cta_title: 'Nous sommes ravis que vous ayez apprécié votre séjour !',
+    cta_body: 'En soumettant le sondage, nous vous redirigerons vers Google pour laisser un avis.',
+    cta_call: 'Vos 5 étoiles seraient formidables ! 🤗',
+    btn_send: 'Envoyer →',
+    hints: ['','À améliorer 😕','Moyen 😐','Bien 🙂','Très bien 😊','Excellent 🤩'],
+    alert_required: 'Veuillez répondre aux questions obligatoires.',
+    alert_thanks: 'Merci pour votre réponse ! 🙏',
+  },
+  en: {
+    title: 'How was your stay?',
+    subtitle: 'It will only take 2 minutes. Your opinion helps us improve!',
+    anon: 'Anonymous responses',
+    progress_label: 'Progress',
+    progress_of: 'of',
+    progress_q: 'questions',
+    q_satisfaction: 'Please rate your overall satisfaction with your stay.',
+    q_tiendas: 'Rate our Kampaoh tents.',
+    q_instalaciones: 'Rate the campsite facilities.',
+    q_recommend: 'Would you recommend Kampaoh to your friends?',
+    q_comments: 'Anything you\'d like to share?',
+    t_limpieza: 'Cleanliness', t_comodidad: 'Comfort',
+    t_equipamiento: 'Equipment', t_personal: 'Staff',
+    i_localizacion: 'Location', i_limpieza: 'Cleanliness',
+    i_servicios: 'Services', i_personal: 'Staff',
+    placeholder_comments: 'Without your feedback we cannot improve. Every opinion counts!',
+    cta_title: 'We\'re glad you enjoyed the experience!',
+    cta_body: 'When you submit the survey, we\'ll redirect you to Google so you can leave us a review.',
+    cta_call: 'Your 5 stars would be amazing! 🤗',
+    btn_send: 'Submit survey →',
+    hints: ['','Poor 😕','Fair 😐','Good 🙂','Very good 😊','Excellent 🤩'],
+    alert_required: 'Please answer the required questions.',
+    alert_thanks: 'Thank you for your feedback! 🙏',
+  },
+  pt: {
+    title: 'Como foi a sua estadia?',
+    subtitle: 'Só vai demorar 2 minutos. A sua opinião ajuda-nos a melhorar!',
+    anon: 'Respostas anónimas',
+    progress_label: 'Progresso',
+    progress_of: 'de',
+    progress_q: 'perguntas',
+    q_satisfaction: 'Indique o seu nível de satisfação geral com a sua estadia.',
+    q_tiendas: 'Avalie as nossas tendas Kampaoh.',
+    q_instalaciones: 'Avalie as instalações do parque de campismo.',
+    q_recommend: 'Recomendaria o Kampaoh aos seus amigos?',
+    q_comments: 'Tem algo que queira partilhar?',
+    t_limpieza: 'Limpeza', t_comodidad: 'Conforto',
+    t_equipamiento: 'Equipamento', t_personal: 'Pessoal',
+    i_localizacion: 'Localização', i_limpieza: 'Limpeza',
+    i_servicios: 'Serviços', i_personal: 'Pessoal',
+    placeholder_comments: 'Sem as suas opiniões não podemos melhorar. Toda a ajuda é bem-vinda!',
+    cta_title: 'Ficamos felizes que tenha gostado da experiência!',
+    cta_body: 'Ao enviar o questionário, iremos redirecioná-lo para o Google para deixar uma avaliação.',
+    cta_call: 'As suas 5 estrelas seriam ótimas! 🤗',
+    btn_send: 'Enviar questionário →',
+    hints: ['','A melhorar 😕','Regular 😐','Bom 🙂','Muito bom 😊','Excelente 🤩'],
+    alert_required: 'Por favor, responda às perguntas obrigatórias.',
+    alert_thanks: 'Obrigado pela sua resposta! 🙏',
+  },
+  it: {
+    title: 'Com\'è stato il tuo soggiorno?',
+    subtitle: 'Ci vorranno solo 2 minuti. La tua opinione ci aiuta a migliorare!',
+    anon: 'Risposte anonime',
+    progress_label: 'Progresso',
+    progress_of: 'di',
+    progress_q: 'domande',
+    q_satisfaction: 'Indica il tuo livello di soddisfazione generale per il soggiorno.',
+    q_tiendas: 'Valuta le nostre tende Kampaoh.',
+    q_instalaciones: 'Valuta le strutture del campeggio.',
+    q_recommend: 'Consiglieresti Kampaoh ai tuoi amici?',
+    q_comments: 'Hai qualcosa da condividere?',
+    t_limpieza: 'Pulizia', t_comodidad: 'Comfort',
+    t_equipamiento: 'Attrezzatura', t_personal: 'Personale',
+    i_localizacion: 'Posizione', i_limpieza: 'Pulizia',
+    i_servicios: 'Servizi', i_personal: 'Personale',
+    placeholder_comments: 'Senza le tue opinioni non possiamo migliorare. Ogni aiuto è benvenuto!',
+    cta_title: 'Siamo felici che tu abbia apprezzato l\'esperienza!',
+    cta_body: 'Inviando il sondaggio, ti reindirizzeremo su Google per lasciarci una recensione.',
+    cta_call: 'Le tue 5 stelle sarebbero fantastiche! 🤗',
+    btn_send: 'Invia sondaggio →',
+    hints: ['','Da migliorare 😕','Sufficiente 😐','Bene 🙂','Molto bene 😊','Eccellente 🤩'],
+    alert_required: 'Per favore, rispondi alle domande obbligatorie.',
+    alert_thanks: 'Grazie per la tua risposta! 🙏',
+  },
+};
+
+let currentLang = 'es';
+
+function getVal(name) {
+  const el = document.querySelector(`input[name="${name}"]:checked`);
+  return el ? parseInt(el.value) : 0;
+}
+
+function applyLang(lang) {
+  currentLang = lang;
+  const t = T[lang];
+  document.querySelectorAll('[data-i18n]').forEach(el => {
+    if (t[el.dataset.i18n] !== undefined) el.textContent = t[el.dataset.i18n];
+  });
+  document.querySelectorAll('[data-i18n-placeholder]').forEach(el => {
+    if (t[el.dataset.i18nPlaceholder] !== undefined) el.placeholder = t[el.dataset.i18nPlaceholder];
+  });
+  // Actualizar hints si hay estrellas ya seleccionadas
+  ['general','recomienda'].forEach(name => {
+    const hintId = name === 'general' ? 'hint-general' : 'hint-recomienda';
+    const val = getVal(name);
+    document.getElementById(hintId).textContent = val ? t.hints[val] : '';
+  });
+  updateProgress();
+}
+
+function updateCTA() {
+  const show = getVal('general') === 5 && getVal('recomienda') === 5;
+  document.getElementById('cta-google').classList.toggle('visible', show);
+}
+
+function updateProgress() {
+  const t = T[currentLang];
+  const starNames = ['general', 'recomienda'];
+  const matrixGroups = [
+    ['tienda-limpieza','tienda-comodidad','tienda-equipamiento','tienda-personal'],
+    ['inst-localizacion','inst-limpieza','inst-servicios','inst-personal'],
+  ];
+  let answered = 0;
+  const total = 4; // 4 bloques: satisfacción, tiendas, instalaciones, recomienda
+
+  if (getVal('general') > 0) answered++;
+  if (matrixGroups[0].every(n => getVal(n) > 0)) answered++;
+  if (matrixGroups[1].every(n => getVal(n) > 0)) answered++;
+  if (getVal('recomienda') > 0) answered++;
+
+  const pct = Math.round((answered / total) * 100);
+  document.getElementById('progress-fill').style.width = pct + '%';
+  document.getElementById('progress-pct').textContent = answered + ' ' + t.progress_of + ' ' + total + ' ' + t.progress_q;
+}
+
+// Listeners estrellas
+['general','recomienda'].forEach(name => {
+  document.querySelectorAll(`input[name="${name}"]`).forEach(input => {
+    input.addEventListener('change', () => {
+      const hintId = name === 'general' ? 'hint-general' : 'hint-recomienda';
+      document.getElementById(hintId).textContent = T[currentLang].hints[parseInt(input.value)];
+      updateCTA();
+      updateProgress();
+    });
+  });
+});
+
+// Listeners matriz
+['tienda-limpieza','tienda-comodidad','tienda-equipamiento','tienda-personal',
+ 'inst-localizacion','inst-limpieza','inst-servicios','inst-personal'].forEach(name => {
+  document.querySelectorAll(`input[name="${name}"]`).forEach(input => {
+    input.addEventListener('change', updateProgress);
+  });
+});
+
+document.getElementById('comentarios').addEventListener('input', updateProgress);
+
+// Idiomas
+document.querySelectorAll('.lang-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.lang-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    applyLang(btn.dataset.lang);
+  });
+});
+
+// Submit
+document.getElementById('btn-submit').addEventListener('click', () => {
+  const t = T[currentLang];
+  if (!getVal('general') || !getVal('recomienda')) { alert(t.alert_required); return; }
+  if (getVal('general') === 5 && getVal('recomienda') === 5) {
+    window.open('https://search.google.com/local/writereview?placeid=TU_PLACE_ID', '_blank');
+  }
+  alert(t.alert_thanks);
+});
+
+applyLang('es');
+</script>
+</body>
+</html>
